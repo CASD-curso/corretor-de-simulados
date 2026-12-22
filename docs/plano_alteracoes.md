@@ -11,6 +11,9 @@ referências de linha a `gerar_excel.py` foram atualizadas.*
 a regra de margem (0,05 ou 0,055) vira adicional opcional, e o risco de falso
 positivo em questão em branco fica registrado.*
 
+*Revisão de 22/12/2026. Itens 6/11/14 (prova personalizada) e 8 (cartão torto e de
+cabeça para baixo) concluídos; próximo da fila: item 19.*
+
 ## Princípios que guiam este plano
 
 Três critérios decidem qualquer dúvida de escopo daqui para frente.
@@ -37,7 +40,7 @@ não que ela seja rápida. Otimizar tempo de máquina vem por último.
 
 ## Ordem de implementação
 
-`0 ✅ → 1 ✅ → 2 ⏸️ → 3 ✅ → 4 ✅ → 5 ✅ → 7 ✅ → 13 ✅ → 12 ✅ → 6/11/14 → 8 → 19 → 9 → EXTRA`
+`0 ✅ → 1 ✅ → 2 ⏸️ → 3 ✅ → 4 ✅ → 5 ✅ → 7 ✅ → 13 ✅ → 12 ✅ → 6/11/14 ✅ → 8 ✅ → 19 → 9 → EXTRA`
 
 Os itens **10, 15, 16, 17, 18, 20, 21, 22 e 23** são independentes e custam
 minutos cada um — encaixam em qualquer ponto da fila, inclusive como aquecimento
@@ -47,8 +50,8 @@ O item **2** virou o bloco único do modo local e está adiado (2.1 já concluí
 **19** fica por último entre os de código, e o **9** (README) fecha tudo, porque
 documenta o estado final.
 
-Próximo: **item 6/11/14**, a partir da fórmula de nota. O item 7 foi encerrado
-em 06/10/2026 com os limiares atuais mantidos (ver a decisão no item).
+Próximo: **item 19**. O item 7 foi encerrado em 06/10/2026 com os limiares atuais
+mantidos (ver a decisão no item); os itens 6/11/14 e 8, em 22/12/2026.
 
 Se a sessão produziu evidência que contradiz o plano — medição, teste, leitura de
 código — apontar que o item precisa ser reescrito, e em quê. Não editar o plano
@@ -238,9 +241,8 @@ da aba de resultados brutos, além de uma aba "Falhas de Leitura" dedicada. Bolh
 cuja imagem falha ao abrir também é registrada (coluna `Bolhas_Ilegiveis`) em vez
 de virar silenciosamente "vazia".
 
-**Pendente:** a coluna `Orientacao_Detectada` (falha por folha girada) só existe
-quando o item 8 — correção automática de rotação — for implementado; não fazia
-parte do escopo deste item.
+**Coluna `Orientacao_Detectada`: não foi criada.** O item 8 (22/12/2026) corrige a
+folha girada e avisa na saída da célula 4; a planilha final não mudou.
 
 **Descartado em 18/09/2026 — não reabrir.** A revisão geral apontou que uma folha
 descartada no alinhamento entra no cálculo estatístico como aluno que zerou a
@@ -300,7 +302,27 @@ de rodar no Windows) e o item 12, que acrescenta a detecção de inscrição dup
 
 ---
 
-## 6/11/14. Prova de número de questões variável, com nota e matérias configuráveis  ⏸️ Depois do item 7
+## 6/11/14. Prova de número de questões variável, com nota e matérias configuráveis  ✅ CONCLUÍDO (22/12/2026)
+
+**O que foi construído:**
+
+- **Colab, célula 3:** opção `PERSONALIZAR` em `simulado_selecionado`. Ao rodar a
+  célula, abrem-se os campos de número de questões (1 a 60) e de matérias, por faixa
+  ou por questão (`Portugues: 1-15; Matematica: 16-25, 28, 30; Historia: 26, 27, 29`),
+  e o botão Registrar. CASDINHO e SEMI ficaram exatamente como eram.
+- **`corretor/prova_variavel.py`** confere o que foi digitado, com quatro mensagens:
+  questão sem matéria, gabarito com tamanho diferente, questão em mais de uma matéria
+  e formatação incorreta. Sem registrar, a célula 4 para e avisa.
+- **`CONFIG_SIMULADOS`** passou a guardar todas as regras de nota e matéria
+  (`NOTA_MAXIMA`, `MATERIAS_NOTA`, `SIMBOLO_ANULADA`, `ANULADA_CONTA_COMO_ACERTO`);
+  `PERCENTUAL_GRUPOS` é global. Nenhum nome de prova ou matéria em
+  `corretor/relatorio/`.
+
+**Backtest:** com 30 cartões reais e um lote SEMI sintético, as planilhas das provas
+padrão saíram iguais às de antes; provas de 30, 15 e 20 questões bateram com uma conta
+feita à parte. O painel foi testado em Jupyter, ainda não no Colab.
+
+**Redação original:**
 
 **Aglutinado em 20/09/2026** (antes: itens 6, 11 e 14 separados). Os três
 resolvem a mesma raiz — hoje várias partes do código assumem "a prova tem 50 ou
@@ -678,7 +700,26 @@ como conter. Constante não aplicada em código de produção.
 
 ---
 
-## 8. Correção automática de rotação
+## 8. Correção automática de rotação  ✅ CONCLUÍDO (22/12/2026)
+
+**O escopo mudou com o cartão real.** O problema encontrado não era folha girada por
+inteiro, e sim folha que torceu ao entrar no scanner: os 4 cantos encaixam, mas a
+grade cai até meia bolha fora do lugar. Rotação de 90° foi descartada; ficam os
+cartões tortos e os de cabeça para baixo.
+
+**O que foi construído:** `corretor/visao/corrigir_distorcao.py` localiza as bolhas
+impressas, mede o desvio de cada coluna e redesenha as regiões de respostas e de
+inscrição no lugar esperado. A mesma medida decide se a folha está de cabeça para
+baixo. Com desvio menor que 4 px a imagem não é tocada. A célula 4 avisa quando
+corrige um cartão.
+
+**Backtest em 1.974 cartões reais:** só dois estavam tortos a ponto de errar a leitura
+(num deles, 28 de 50 questões), e os dois passaram a ser lidos por inteiro; nos outros
+1.972 a leitura ficou idêntica. Relidos de cabeça para baixo e girados até 4°, a
+posição foi reconhecida em todos e nenhuma letra foi trocada por outra. Nenhum cartão
+das pastas foi escaneado de cabeça para baixo: esse caso só foi testado por simulação.
+
+**Redação original:**
 
 **Problema:** scans às vezes chegam girados. `alinhar_gabarito.py` assume a
 orientação correta e procura os marcadores nos cantos — se a folha está girada, a
@@ -863,7 +904,7 @@ Nenhum destes muda comportamento; todos deixam o código mais difícil de ler pa
 quem herdar o projeto, e dois imprimem ruído na tela do operador. Decisões de
 18/09/2026 já tomadas — é só executar.
 
-- **Remover `cols_questoes`** (`gerar_excel.py:26`). Monta `["1", …, "50"]`, os
+- ✅ **Remover `cols_questoes`** (feito em 22/12/2026, junto do item 6/11/14). Monta `["1", …, "50"]`, os
   nomes das colunas num formato antigo; hoje são `Q1`…`Q50`. Nunca é usada, e se
   fosse estaria errada. O comentário acima dela ("Garante que as colunas '1' a
   '50' sejam tratadas como strings") também sai — a linha não faz isso.
@@ -1161,9 +1202,9 @@ concluídos são as originais, não o tempo gasto.
 | 3. Anulação de questão | 0,25h | ✅ Concluído |
 | 4. Auditoria de falhas silenciosas | 1–1,5h | ✅ Concluído |
 | 5. Checkpoint de correção manual | 1–1,5h | ✅ Concluído |
-| 6/11/14. Prova de nº de questões variável (nota + matérias) | 2,6–3,6h | Itens 6, 11 e 14 aglutinados em 20/09/2026; ordem interna: nota → nº de questões + matérias. Escopo ampliado em 29/09/2026: todas as regras de matéria e nota no config |
+| 6/11/14. Prova de nº de questões variável (nota + matérias) | 2,6–3,6h | ✅ Concluído (22/12/2026). Itens 6, 11 e 14 aglutinados em 20/09/2026; ordem interna: nota → nº de questões + matérias. Escopo ampliado em 29/09/2026: todas as regras de matéria e nota no config |
 | 7. Robustez do modelo (+ regra relativa) | 6–9h | ✅ Concluído (06/10/2026) — limiares atuais mantidos; regra de margem (0,05 ou 0,055) como adicional opcional |
-| 8. Correção automática de rotação | 3–5h | Único item que exige depurar casos-limite de visão computacional |
+| 8. Correção automática de rotação | 3–5h | ✅ Concluído (22/12/2026) — cartão torto e de cabeça para baixo |
 | 9. README, documentação e teste de fumaça | 2–3h | 🔚 Último. Boa parte do conteúdo já está redigida neste plano |
 | 10. Ponto bisserial sem a própria questão | 0,1h | ✅ Concluído (26/09/2026) |
 | 12. Alerta de inscrição duplicada | 1,5–2h | ✅ Concluído (26/09/2026) |

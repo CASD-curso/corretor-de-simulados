@@ -12,7 +12,7 @@ from corretor.config import (
     FALHAS_ALINHAMENTO_PATH,
     GRADE_INSCRICAO,
     GRADE_RESPOSTAS,
-    NUM_QUESTOES,  # Importado para uso dinâmico nos logs
+    NUM_QUESTOES,
     PRE_PROC_CLAHE_CLIP,
     PRE_PROC_GAMMA,
     PRE_PROC_USAR_CLAHE,
@@ -103,6 +103,9 @@ def extrair_bolhas_respostas(imagem_alinhada_cinza, nome_base, pasta_bolhas):
         qtd_linhas = bloco["linhas"]
 
         for linha in range(qtd_linhas):
+            # Prova com menos questões que a folha: o resto fica em branco.
+            if num_questao > NUM_QUESTOES:
+                return
             y1 = round(y_questoes_ini + linha * passo_y)
             y2 = round(y_questoes_ini + (linha + 1) * passo_y)
             for coluna in range(5):

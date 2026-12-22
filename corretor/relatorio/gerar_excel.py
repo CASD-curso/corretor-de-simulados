@@ -2,8 +2,20 @@ import pandas as pd
 import numpy as np
 from pathlib import Path
 
-from corretor.config import OUTPUTS_DIR, LOCAL_DIR, ESTRUTURA_MATERIAS, NUM_QUESTOES, NOME_SIMULADO, SIMULADO_ATIVO
+from corretor.config import (
+    ANULADA_CONTA_COMO_ACERTO,
+    ESTRUTURA_MATERIAS,
+    LOCAL_DIR,
+    MATERIAS_NOTA,
+    NOME_SIMULADO,
+    NOTA_MAXIMA,
+    NUM_QUESTOES,
+    OUTPUTS_DIR,
+    PERCENTUAL_GRUPOS,
+    SIMBOLO_ANULADA,
+)
 from corretor.inferencia.inferir_completo import gerar_planilha_unificada
+from corretor.prova_variavel import questoes_da_materia
 
 # Índice (0-idx) da última coluna que uma aba do Excel pode ter: XFD.
 ULTIMA_COLUNA_EXCEL = 16383
@@ -26,8 +38,6 @@ def gerar_excel_final(dados_brutos=None):
 
     df_bruto = pd.DataFrame(dados_brutos)
 
-    # Garante que as colunas '1' a '50' sejam tratadas como strings
-    cols_questoes = [str(i) for i in range(1, NUM_QUESTOES + 1)]
     # Apenas para debug, vamos ver o que o dataframe tem
     print("Colunas encontradas:", df_bruto.columns.tolist())
     # ----------------------------------
@@ -54,8 +64,8 @@ def gerar_excel_final(dados_brutos=None):
 
         resposta_correta = gabarito_oficial[i-1].strip().upper()
 
-        if resposta_correta == 'X':
-            df_acertos[col_q] = 1
+        if resposta_correta == SIMBOLO_ANULADA:
+            df_acertos[col_q] = int(ANULADA_CONTA_COMO_ACERTO)
         else:
             df_acertos[col_q] = (resposta_aluno == resposta_correta).astype(int)
 
@@ -64,21 +74,12 @@ def gerar_excel_final(dados_brutos=None):
     df_estatisticas['Inscricao'] = df_bruto['Inscricao']
 
     # Calcula acertos por matéria
-    for materia, limites in ESTRUTURA_MATERIAS.items():
-        cols_materia = [f'Q{i}' for i in range(limites['inicio'], limites['fim'] + 1)]
+    for materia, definicao in ESTRUTURA_MATERIAS.items():
+        cols_materia = [f'Q{i}' for i in questoes_da_materia(definicao)]
         df_estatisticas[materia] = df_acertos[cols_materia].sum(axis=1)
 
-    # Base para o cálculo da média final
-    if SIMULADO_ATIVO == "CASDINHO":
-        materias_base = ["Portugues", "Matematica", "CH", "CN"]
-    else:
-        materias_base = list(ESTRUTURA_MATERIAS.keys())
-
-    df_estatisticas['Acertos_Totais'] = df_estatisticas[materias_base].sum(axis=1)
-
-    # Multiplicador dinâmico
-    multiplicador = 2 if NUM_QUESTOES == 50 else (100 / 60)
-    df_estatisticas['Nota Final'] = df_estatisticas['Acertos_Totais'] * multiplicador
+    df_estatisticas['Acertos_Totais'] = df_estatisticas[MATERIAS_NOTA].sum(axis=1)
+    df_estatisticas['Nota Final'] = df_estatisticas['Acertos_Totais'] * NOTA_MAXIMA / NUM_QUESTOES
 
     # 4. Relatório Sintético dos Testes
     relatorio = []
@@ -92,9 +93,9 @@ def gerar_excel_final(dados_brutos=None):
     alertas_por_linha = []
     notas = df_estatisticas['Acertos_Totais']
 
-    # Define grupos de 27% aceitando empates no limite
-    limite_sup = np.percentile(notas, 100 - 27)
-    limite_inf = np.percentile(notas, 27)
+    # Define os grupos superior e inferior aceitando empates no limite
+    limite_sup = np.percentile(notas, 100 - PERCENTUAL_GRUPOS)
+    limite_inf = np.percentile(notas, PERCENTUAL_GRUPOS)
 
     df_sup = df_acertos[notas >= limite_sup]
     df_inf = df_acertos[notas <= limite_inf]
@@ -115,7 +116,7 @@ def gerar_excel_final(dados_brutos=None):
                 freqs[alt] = contagens.get(alt, 0) / total_validos
 
         # Só compara quando a resposta correta é uma letra de fato (não
-        # 'X' de questão anulada, onde não existe "a alternativa certa"
+        # o símbolo de questão anulada, onde não existe "a alternativa certa"
         # para servir de referência de comparação).
         resp_correta_norm = resp_correta.strip().upper()
         alertas = set()
@@ -152,15 +153,16 @@ def gerar_excel_final(dados_brutos=None):
             'D': freqs['D'],
             'E': freqs['E'],
             'Total %': total_pct,
-            'Superior a 27%': sup_pct,
-            'Inferior a 27%': inf_pct,
+            f'Superior a {PERCENTUAL_GRUPOS}%': sup_pct,
+            f'Inferior a {PERCENTUAL_GRUPOS}%': inf_pct,
             'Ponto Bisserial': bisserial
         })
 
     df_relatorio = pd.DataFrame(relatorio)
 
     # Formatação %
-    cols_pct = ['A', 'B', 'C', 'D', 'E', 'Total %', 'Superior a 27%', 'Inferior a 27%']
+    cols_pct = ['A', 'B', 'C', 'D', 'E', 'Total %',
+                f'Superior a {PERCENTUAL_GRUPOS}%', f'Inferior a {PERCENTUAL_GRUPOS}%']
     for c in cols_pct:
         df_relatorio[c] = df_relatorio[c].apply(lambda x: f"{x:.1%}")
     df_relatorio['Ponto Bisserial'] = df_relatorio['Ponto Bisserial'].round(3)

@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+from corretor.prova_variavel import MAXIMO_QUESTOES, PERSONALIZAR, ler_prova_variavel
+
 # ROOT = raiz do repositorio (uma pasta acima de corretor/)
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -92,10 +94,23 @@ AREA_MINIMA_MARCADOR_FRACAO = 5000 / (2480 * 3508)
 
 # =====================================================================
 # DICIONÁRIO DINÂMICO DE SIMULADOS
+#
+# Toda regra de matéria e de nota mora aqui; o relatório só lê.
+#   NOTA_MAXIMA      nota de quem acerta tudo.
+#   MATERIAS         faixa {"inicio", "fim"} ou lista {"questoes": [...]}.
+#   MATERIAS_NOTA    as matérias somadas na nota. Matéria que é subdivisão
+#                    de outra (Historia dentro de CH) fica de fora, senão
+#                    a questão contaria duas vezes.
+#   SIMBOLO_ANULADA  letra do gabarito que marca questão anulada.
+#   ANULADA_CONTA_COMO_ACERTO  True: a anulada vale ponto para todos.
 # =====================================================================
 CONFIG_SIMULADOS = {
     "CASDINHO": {
         "NUM_QUESTOES": 50,
+        "NOTA_MAXIMA": 100,
+        "SIMBOLO_ANULADA": "X",
+        "ANULADA_CONTA_COMO_ACERTO": True,
+        "MATERIAS_NOTA": ["Portugues", "Matematica", "CH", "CN"],
         "MATERIAS": {
             "Portugues": {"inicio": 1, "fim": 15},
             "Historia": {"inicio": 16, "fim": 20},
@@ -137,6 +152,10 @@ CONFIG_SIMULADOS = {
     },
     "SEMI": {
         "NUM_QUESTOES": 60,
+        "NOTA_MAXIMA": 100,
+        "SIMBOLO_ANULADA": "X",
+        "ANULADA_CONTA_COMO_ACERTO": True,
+        "MATERIAS_NOTA": ["Matematica", "CN", "CH", "Linguagens"],
         "MATERIAS": {
             "Matematica": {"inicio": 1, "fim": 15},
             "CN": {"inicio": 16, "fim": 30},
@@ -165,6 +184,15 @@ CONFIG_SIMULADOS = {
     }
 }
 
+# Prova personalizada (item 6/11/14): as regras são as do SEMI, que tem a maior
+# folha, e o número de questões e as matérias são substituídos mais abaixo.
+CONFIG_SIMULADOS[PERSONALIZAR] = {
+    **CONFIG_SIMULADOS["SEMI"],
+    "NUM_QUESTOES": MAXIMO_QUESTOES,
+    "MATERIAS": {},
+    "MATERIAS_NOTA": [],
+}
+
 # =====================================================================
 # SELEÇÃO DO SIMULADO ATIVO E NOME DO ARQUIVO
 # =====================================================================
@@ -189,10 +217,26 @@ _cfg = CONFIG_SIMULADOS[SIMULADO_ATIVO]
 NUM_QUESTOES = _cfg["NUM_QUESTOES"]
 GRADE_RESPOSTAS = _cfg["GRADE_RESPOSTAS"]
 ESTRUTURA_MATERIAS = _cfg["MATERIAS"]
+MATERIAS_NOTA = _cfg["MATERIAS_NOTA"]
+NOTA_MAXIMA = _cfg["NOTA_MAXIMA"]
+SIMBOLO_ANULADA = _cfg["SIMBOLO_ANULADA"]
+ANULADA_CONTA_COMO_ACERTO = _cfg["ANULADA_CONTA_COMO_ACERTO"]
+
+# Prova personalizada: número de questões e matérias vêm do painel da célula 3.
+# Todas as matérias digitadas entram na nota, porque ali cada questão pertence
+# a uma só.
+if SIMULADO_ATIVO == PERSONALIZAR:
+    _prova = ler_prova_variavel(LOCAL_DIR)
+    NUM_QUESTOES = _prova["num_questoes"]
+    ESTRUTURA_MATERIAS = _prova["materias"]
+    MATERIAS_NOTA = list(ESTRUTURA_MATERIAS)
 
 # =====================================================================
 # CONFIGURAÇÕES E HIPERPARÂMETROS FIXOS
 # =====================================================================
+# Tamanho dos grupos superior e inferior do relatório, em % dos alunos.
+PERCENTUAL_GRUPOS = 27
+
 LIMIAR_MAXIMO = 0.95
 LIMIAR_DUPLA = 0.60
 PRE_PROC_GAMMA = 1.5

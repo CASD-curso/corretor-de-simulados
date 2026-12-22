@@ -4,6 +4,7 @@ import itertools
 import cv2
 import numpy as np
 from corretor.config import CONFIG_SIMULADOS, SIMULADO_ATIVO
+from corretor.visao.corrigir_distorcao import DESVIO_MINIMO, desentortar, medir_encaixe
 
 
 def _ordenar_cantos(pontos):
@@ -226,4 +227,20 @@ def alinhar_gabarito(caminho_imagem):
     imagem_alinhada = cv2.warpPerspective(
         imagem_cinza, matriz_perspectiva, (LARGURA_ALINHADA, ALTURA_ALINHADA)
     )
+
+    # Item 8: os 4 marcadores são iguais, então os cantos encaixam mesmo com
+    # a folha de cabeça para baixo. Quem diz a posição certa são as bolhas.
+    # Como o destino é um retângulo, girar a imagem já alinhada dá o mesmo
+    # resultado que girar o scan e alinhar de novo.
+    nota, respostas, inscricao = medir_encaixe(imagem_alinhada)
+    girada = cv2.rotate(imagem_alinhada, cv2.ROTATE_180)
+    nota_girada, respostas_girada, inscricao_girada = medir_encaixe(girada)
+    if nota_girada > nota:
+        imagem_alinhada, respostas, inscricao = girada, respostas_girada, inscricao_girada
+        print("  -> Cartão de cabeça para baixo: girado automaticamente.")
+
+    imagem_alinhada, desvio = desentortar(imagem_alinhada, respostas, inscricao)
+    if desvio >= DESVIO_MINIMO:
+        print(f"  -> Cartão torto: corrigido automaticamente (bolhas até {desvio:.0f} px "
+              f"fora do lugar).")
     return imagem_alinhada, None
