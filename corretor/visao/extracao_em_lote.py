@@ -126,6 +126,18 @@ def extrair_bolhas_respostas(imagem_alinhada_cinza, nome_base, pasta_bolhas):
             num_questao += 1
 
 
+def _apagar_lote_anterior(*pastas):
+    """
+    Apaga os recortes (.png) e o registro de falhas que sobraram do lote
+    anterior. A leitura usa tudo o que está nessas pastas: sem isso, os alunos
+    de um lote corrigido na mesma sessão entram no resultado do seguinte.
+    """
+    for pasta in pastas:
+        for recorte in Path(pasta).glob("*.png"):
+            recorte.unlink()
+    Path(FALHAS_ALINHAMENTO_PATH).unlink(missing_ok=True)
+
+
 def processar_simulados(
     pasta_origem=None,
     pasta_bolhas=None,
@@ -144,6 +156,8 @@ def processar_simulados(
         os.makedirs(pasta_bolhas, exist_ok=True)
     if extrair_inscricao:
         os.makedirs(pasta_inscricao, exist_ok=True)
+
+    _apagar_lote_anterior(pasta_bolhas, pasta_inscricao)
 
     # Pasta de origem que não existe é tratada como pasta vazia: o aviso de
     # nenhum arquivo encontrado, logo abaixo, mostra o caminho.
