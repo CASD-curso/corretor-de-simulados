@@ -1,10 +1,7 @@
-import csv # csv import might still be needed for other dependencies in DictWriter types, but DictWriter isn't needed here. Removed.
 import json
-from collections import defaultdict
 from pathlib import Path
 
-# REMOVED RESULTADOS_CSV_PATH from import
-from corretor.config import SIMULADOS_DIR, NUM_QUESTOES, FALHAS_ALINHAMENTO_PATH
+from corretor.config import NUM_QUESTOES, FALHAS_ALINHAMENTO_PATH
 from corretor.inferencia.inferir_simulado_e_inscricao import inferir_inscricoes, inferir_simulados
 
 
@@ -110,9 +107,8 @@ def gerar_planilha_unificada():
 
         linhas.append(linha)
 
-    # 4. REMOVED SAVING TO CSV. Only consolidate data in memory.
     if not linhas:
-        print("Nenhum dado consolidate.")
+        print("Nenhum dado consolidado — rode a extração antes.")
         return [], {}, {}, {}
 
     print(f"Dados brutos consolidados em memória ({len(linhas)} simulados).")
@@ -122,6 +118,5 @@ def gerar_planilha_unificada():
     return linhas, bolhas_ilegiveis, digitos_ilegiveis, falhas_alinhamento
 
 if __name__ == "__main__":
-    # Running this directly now won't save a file, just test memory creation
     data, _, _, _ = gerar_planilha_unificada()
     print(f"Retornadas {len(data)} linhas em memória.")

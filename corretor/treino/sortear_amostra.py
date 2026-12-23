@@ -139,6 +139,7 @@ def salvar_csv(amostra: list[dict], caminho_saida: Path) -> None:
     usual de contornar isso.
     """
     campos = ["folha", "contexto", "questoes", "sorteia_inscricao", "posicao_inscricao"]
+    Path(caminho_saida).parent.mkdir(parents=True, exist_ok=True)
     with open(caminho_saida, "w", newline="", encoding="utf-8") as arquivo:
         escritor = csv.DictWriter(arquivo, fieldnames=campos)
         escritor.writeheader()

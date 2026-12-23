@@ -7,7 +7,6 @@ pipeline, não precisa ser mantido.
 Uso, a partir da raiz do repositório:
     python -m corretor.treino.conferir_folha
 """
-from pathlib import Path
 
 from corretor import config
 from corretor.inferencia.inferir_simulado_e_inscricao import PADRAO_BOLHA, decidir

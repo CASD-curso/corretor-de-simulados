@@ -262,12 +262,8 @@ GRADE_INSCRICAO = {
     "qtd_linhas": 10,
 }
 
-for pasta in [ENTRADA_DIR, OUTPUTS_DIR, RECORTES_BOLHAS_DIR, RECORTES_INSCRICAO_DIR, PESOS_DIR, SIMULADOS_DIR]:
-    try:
-        if not pasta.exists():
-            pasta.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        pass
+# Este arquivo só define caminhos, não cria pasta nenhuma.
+# Quem grava numa pasta é quem a cria, na hora de gravar.
 
 # =====================================================================
 # CONFIG LOCAL (item 2.1 do plano) -- sobrepõe caminhos pessoais sem

@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 import torch
 import torch.nn as nn
@@ -88,10 +87,12 @@ def main():
     # Item 17 do plano: nunca escreve direto em CNN_BOLHAS_PATH (produção).
     # Salva num arquivo candidato -- promover para produção é manual, feito
     # só depois de validar o resultado (inclusive no Teste B).
+    CNN_BOLHAS_CANDIDATO_PATH.parent.mkdir(parents=True, exist_ok=True)
     torch.save(modelo.state_dict(), CNN_BOLHAS_CANDIDATO_PATH)
     print(f"\nTreinamento concluído! Pesos candidatos salvos em '{CNN_BOLHAS_CANDIDATO_PATH}'.")
     print("Produção NÃO foi alterada. Valide o candidato antes de promovê-lo manualmente.")
 
+    HISTORICO_TREINO_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(HISTORICO_TREINO_PATH, "w") as f:
         json.dump(historico, f)
     print(f"Histórico salvo em '{HISTORICO_TREINO_PATH}'.")

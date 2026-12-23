@@ -1,5 +1,4 @@
 """Utilitários compartilhados para inferência de bolhas com CNNBin."""
-from pathlib import Path
 from PIL import Image
 import torch
 import torchvision.transforms as transforms
@@ -22,7 +21,7 @@ def carregar_modelo(device=None):
     if not CNN_BOLHAS_PATH.exists():
         raise FileNotFoundError(
             f"Modelo não encontrado em '{CNN_BOLHAS_PATH}'. "
-            "Coloque cnn_bolhas.pth em models/ ou treine a rede."
+            "Coloque cnn_bolhas.pth em pesos/ ou treine a rede."
         )
     modelo = CNNBin().to(device)
     modelo.load_state_dict(torch.load(CNN_BOLHAS_PATH, map_location=device, weights_only=True))

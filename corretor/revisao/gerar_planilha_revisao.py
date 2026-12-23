@@ -181,6 +181,7 @@ def gerar_planilha_revisao(caminho_saida=None):
     simulados_com_pendencia = sorted({it["simulado"] for it in itens})
     simulados_sem_pendencia = len(linhas) - len(simulados_com_pendencia) - len(falhas_alinhamento)
 
+    Path(caminho_saida).parent.mkdir(parents=True, exist_ok=True)
     wb = xlsxwriter.Workbook(str(caminho_saida))
 
     PRETO = "#000000"

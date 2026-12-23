@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-from pathlib import Path
 
 from corretor.config import (
     ANULADA_CONTA_COMO_ACERTO,
@@ -21,6 +20,18 @@ from corretor.prova_variavel import questoes_da_materia
 ULTIMA_COLUNA_EXCEL = 16383
 
 
+def _letra_marcada(coluna):
+    """
+    A letra que cada aluno marcou, ou "" se não houver uma resposta válida.
+
+    As colunas Q1, Q2... trazem também textos de estado (BRANCOM, MULT) e o
+    que o operador digitou na revisão, às vezes com espaço ou ponto ("a ",
+    "B."): fica só a letra, e o que não for de A a E vira "".
+    """
+    letras = coluna.astype(str).str.upper().str.replace(r"[^A-Z]", "", regex=True)
+    return letras.where(letras.isin(['A', 'B', 'C', 'D', 'E']), "")
+
+
 def gerar_excel_final(dados_brutos=None):
     """
     dados_brutos: quando informado (lista de dicts), é o resultado de
@@ -38,10 +49,6 @@ def gerar_excel_final(dados_brutos=None):
 
     df_bruto = pd.DataFrame(dados_brutos)
 
-    # Apenas para debug, vamos ver o que o dataframe tem
-    print("Colunas encontradas:", df_bruto.columns.tolist())
-    # ----------------------------------
-
     # 1. Ler o Gabarito Oficial salvo
     caminho_gabarito = LOCAL_DIR / 'gabarito_atual.txt'
     if not caminho_gabarito.exists():
@@ -51,23 +58,21 @@ def gerar_excel_final(dados_brutos=None):
     with open(caminho_gabarito, 'r') as f:
         gabarito_oficial = f.read().strip()
 
+    # Usado nos dois cálculos abaixo: acertos e frequência por alternativa.
+    df_respostas = df_bruto[[f'Q{i}' for i in range(1, NUM_QUESTOES + 1)]].apply(_letra_marcada)
+
     # 2. Avaliação de Acertos Básicos
     df_acertos = pd.DataFrame()
     df_acertos['Inscricao'] = df_bruto['Inscricao']
 
     for i in range(1, NUM_QUESTOES + 1):
         col_q = f'Q{i}'
-        # Mantém apenas letras, removendo espaços e pontuações
-        resposta_limpa = df_bruto[col_q].astype(str).str.upper().str.replace(r"[^A-Z]", "", regex=True)
-        # Aceita apenas se for estritamente A, B, C, D ou E
-        resposta_aluno = resposta_limpa.where(resposta_limpa.isin(['A', 'B', 'C', 'D', 'E']), "")
-
         resposta_correta = gabarito_oficial[i-1].strip().upper()
 
         if resposta_correta == SIMBOLO_ANULADA:
             df_acertos[col_q] = int(ANULADA_CONTA_COMO_ACERTO)
         else:
-            df_acertos[col_q] = (resposta_aluno == resposta_correta).astype(int)
+            df_acertos[col_q] = (df_respostas[col_q] == resposta_correta).astype(int)
 
     # 3. Estatísticas por Aluno
     df_estatisticas = pd.DataFrame()
@@ -104,9 +109,8 @@ def gerar_excel_final(dados_brutos=None):
         col_q = f'Q{i}'
         resp_correta = gabarito_oficial[i-1]
 
-        # Frequência da resposta ignorando textos longos, nulos e duplas marcações
-        resposta_limpa = df_bruto[col_q].astype(str).str.upper().str.replace(r"[^A-Z]", "", regex=True)
-        respostas_validas = resposta_limpa[resposta_limpa.isin(['A', 'B', 'C', 'D', 'E'])]
+        # Frequência da resposta, sem contar quem deixou em branco ou marcou duas
+        respostas_validas = df_respostas[col_q][df_respostas[col_q] != ""]
         total_validos = len(respostas_validas)
 
         freqs = {alt: 0.0 for alt in ['A', 'B', 'C', 'D', 'E']}
@@ -185,6 +189,7 @@ def gerar_excel_final(dados_brutos=None):
 
     nome_arquivo = f"{NOME_SIMULADO}.xlsx"
     caminho_saida = OUTPUTS_DIR / nome_arquivo
+    caminho_saida.parent.mkdir(parents=True, exist_ok=True)
 
     with pd.ExcelWriter(caminho_saida, engine='xlsxwriter') as writer:
         df_bruto.to_excel(writer, sheet_name='Resultados Brutos', index=False)

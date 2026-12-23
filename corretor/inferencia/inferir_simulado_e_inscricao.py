@@ -72,10 +72,7 @@ def _agrupar_recortes(pasta, padrao):
     do padrão é ignorado.
     """
     pasta = Path(pasta)
-    if not pasta.exists():
-        raise FileNotFoundError(f"Pasta de recortes não encontrada: {pasta}")
-
-    arquivos = sorted(pasta.glob("*.png"))
+    arquivos = sorted(pasta.glob("*.png"))  # pasta que não existe devolve lista vazia
     if not arquivos:
         raise FileNotFoundError(f"Nenhum PNG em '{pasta}'. Rode a extração primeiro.")
 

@@ -31,6 +31,7 @@ def main():
     print(f"CORRETOR DE SIMULADOS  |  {SIMULADO_ATIVO} ({NUM_QUESTOES} questoes)")
     print("=" * 62)
 
+    Path(SIMULADOS_DIR).mkdir(parents=True, exist_ok=True)
     tifs = sorted(Path(SIMULADOS_DIR).glob("*.tif*"))
     if not tifs:
         print(f"Nenhum .tif em {SIMULADOS_DIR}. Nada a fazer.")

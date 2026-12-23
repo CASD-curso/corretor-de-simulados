@@ -145,9 +145,11 @@ def processar_simulados(
     if extrair_inscricao:
         os.makedirs(pasta_inscricao, exist_ok=True)
 
+    # Pasta de origem que não existe é tratada como pasta vazia: o aviso de
+    # nenhum arquivo encontrado, logo abaixo, mostra o caminho.
     arquivos = sorted([
         os.path.join(pasta_origem, f)
-        for f in os.listdir(pasta_origem)
+        for f in (os.listdir(pasta_origem) if os.path.isdir(pasta_origem) else [])
         if f.lower().endswith((".tif", ".tiff"))
     ])
 

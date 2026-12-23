@@ -1,4 +1,3 @@
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import torch
@@ -53,6 +52,7 @@ def visualizar_amostras(modelo, test_loader, device, class_names):
         ax.set_title(f"Real: {label_real}\nPred: {label_pred}", color=cor, fontsize=10)
 
     plt.tight_layout()
+    EXEMPLO_PREDICOES_PATH.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(EXEMPLO_PREDICOES_PATH, dpi=300)
     print(f"Imagem salva em '{EXEMPLO_PREDICOES_PATH}'.")
     plt.show()

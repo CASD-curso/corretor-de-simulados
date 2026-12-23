@@ -109,6 +109,7 @@ def gerar_planilha(itens: list[dict], caminho_saida: Path) -> None:
     'valores_aceitos' (as letras/dígitos válidos daquele item, para a
     validação da célula).
     """
+    Path(caminho_saida).parent.mkdir(parents=True, exist_ok=True)
     wb = xlsxwriter.Workbook(str(caminho_saida))
     ws = wb.add_worksheet("Anotação")
     ws.set_column("A:A", 20)

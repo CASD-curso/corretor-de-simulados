@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 
@@ -37,6 +36,7 @@ def plotar():
     plt.grid(True)
 
     plt.tight_layout()
+    GRAFICO_TREINAMENTO_PATH.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(GRAFICO_TREINAMENTO_PATH, dpi=300)
     print(f"Gráfico salvo em '{GRAFICO_TREINAMENTO_PATH}'.")
     plt.show()
