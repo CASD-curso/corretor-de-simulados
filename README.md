@@ -1,119 +1,190 @@
 # Corretor de Simulados
 
-Correção automática de cartões-resposta escaneados. Lê os cartões, identifica a
-inscrição e as alternativas marcadas de cada aluno, e gera uma planilha com as
-notas e a análise estatística da prova.
+Corrige cartões-resposta escaneados. O programa lê a inscrição e as respostas de
+cada aluno e gera uma planilha com as notas e a análise estatística da prova.
 
-Feito para os simulados do CASD, onde a correção manual de algumas centenas de
-cartões consumia um tempo que ninguém tinha.
+Feito para os simulados do CASD, no template de gabarito atualmente empregado para
+o CASDinho.
 
-## Como funciona
+## Como usar (Google Colab)
 
-O cartão passa por quatro etapas:
+Você precisa de acesso ao Drive Compartilhado do CASD. Não é preciso saber
+programar.
 
-1. **Alinhamento** — quatro marcadores quadrados nos cantos da folha são
-   localizados por contornos, e a imagem é reprojetada para um tamanho fixo de
-   800×1130 px. Se só três marcadores forem encontrados, o quarto é reconstruído
-   geometricamente.
-2. **Recorte** — a folha alinhada é fatiada em bolhas individuais de 32×32 px:
-   a grade de inscrição (7 dígitos × 10 posições) e a grade de respostas.
-3. **Classificação** — uma CNN binária pequena (2.621 parâmetros, treinada do
-   zero) decide, para cada bolha, se está preenchida ou vazia.
-4. **Consolidação** — as probabilidades das 5 alternativas de cada questão são
-   comparadas entre si para decidir a resposta, detectar questão em branco e
-   dupla marcação. O resultado é cruzado com o gabarito oficial e vira a planilha.
+1. **Suba os cartões** (`.tif` ou `.tiff`) nesta pasta do Drive:
 
-Duas provas estão calibradas: **CASDINHO** (50 questões) e **SEMI** (60), cada
-uma com sua própria geometria de grade em `corretor/config.py`.
+   Drives compartilhados → Departamentos Externos → Financeiro & Jurídico →
+   CORRETOR DE SIMULADOS → data → **entrada**
 
-## Uso (Google Colab)
+   Deixe ali só os cartões da prova que vai corrigir.
+2. **Abra o `Corretor_Simulados.ipynb`** no Colab, de preferência com GPU T4. Para
+   conectar: Ambiente de execução → Alterar o tipo de ambiente de execução → GPU
+   T4 → Salvar.
+3. **Rode as células na ordem:**
 
-É o caminho normal. Requer acesso ao Shared Drive do CASD.
+| Célula | O que faz |
+|---|---|
+| 1 | Conecta o Drive, baixa o código e mostra o caminho das pastas |
+| 2 | Copia os cartões. Confira se a quantidade identificada pelo sistema é igual à que você pôs na pasta |
+| 3 | Recebe o nome do simulado, o modelo da prova e o gabarito |
+| 4 | Processa os cartões |
+| 4.5 e 4.6 | Revisão manual, opcional e recomendada: gera uma planilha a ser confirmada pelo usuário |
+| 5 | Gera a planilha final, com as correções da revisão, e salva em `data/resultados`, no Drive |
 
-1. Suba os cartões escaneados (`.tif` ou `.tiff`) em **`data/entrada/`**.
-2. Abra `Corretor_Simulados.ipynb` no Colab, com runtime **GPU T4**.
-3. Rode as células na ordem. Você preenche três campos: o nome do simulado, o
-   modelo (CASDINHO ou SEMI) e o gabarito oficial.
-4. Baixe o `.xlsx` gerado.
+**Questão anulada:** escreva `X` no lugar da letra no gabarito. Ela vale ponto
+para todos.
 
-> ⚠️ A pasta `/content/dados_locais/` do Colab é apagada quando a sessão encerra.
-> Baixe a planilha antes de fechar.
+### Prova diferente do padrão
 
-A planilha tem três abas: **Resultados Brutos** (inscrição e alternativa lida por
-questão, com link para o scan quando há erro de leitura), **Estatísticas por
-Aluno** (acertos por matéria e nota final) e **Relatório Sintético dos Testes**
-(por questão: frequência de cada alternativa, percentual de acerto no total e nos
-grupos 27% superior e inferior, e ponto bisserial).
+Os modelos prontos são **CASDINHO** (50 questões) e **SEMI** (60). Para outra
+quantidade de questões ou outra divisão de matérias, escolha **PERSONALIZAR** na
+célula 3 e rode a célula. Preencha os campos que aparecem e clique em
+**Registrar**:
 
-## Uso (local)
+- **Número de questões:** de 1 a 60.
+- **Matérias:** por faixa ou por questão. Exemplo:
+  `Portugues: 1-15; Matematica: 16-25, 28, 30; Historia: 26, 27, 29`
 
-Sem Colab, para desenvolvimento:
+### Revisão manual
 
-```bash
-pip install -r requirements.txt
+A célula 4.5 baixa uma planilha com tudo o que o programa não conseguiu ler com
+segurança:
 
-# data/ precisa conter:
-#   entrada/*.tif        os cartoes
-#   simulado_ativo.txt   CASDINHO ou SEMI
-#   gabarito_atual.txt   as letras do gabarito, sem espacos
-#   nome_simulado.txt    nome do .xlsx de saida (opcional)
+- **Aba Correção:** uma linha por dúvida (questão em branco, dupla marcação,
+  dígito da inscrição), com a imagem das bolhas ao lado. Escreva a resposta certa
+  na coluna `Corrigido`.
+- **Aba Checkup:** resumo do lote, folhas que não puderam ser lidas e inscrições
+  repetidas.
 
-python scripts/rodar_correcao.py
-```
+Depois, suba a planilha preenchida na célula 4.6. Se rodar a célula 4 de novo,
+suba a revisão outra vez.
 
-## Estrutura
+## A planilha final
 
-```
-corretor/          codigo, um pacote so
-  visao/           alinhamento e recorte das bolhas (OpenCV)
-  rede/            arquitetura da CNN
-  inferencia/      leitura das bolhas e consolidacao das respostas
-  relatorio/       geracao da planilha
-  treino/          treino e avaliacao do modelo
-pesos/             cnn_bolhas.pth, os pesos treinados (versionado, 13 KB)
-dataset/           619 recortes de bolha rotulados, para retreino
-scripts/           entrypoint de linha de comando e conferencia pre-publicacao
-data/              entrada e saida. IGNORADA pelo git - ver abaixo
-```
+| Aba | Conteúdo |
+|---|---|
+| Resultados Brutos | Inscrição e resposta lida em cada questão |
+| Estatísticas por Aluno | Acertos por matéria e nota final |
+| Relatório Sintético dos Testes | Por questão: percentual de cada alternativa, acerto no total e nos grupos superior e inferior de 27%, e ponto bisserial |
+| Falhas de Leitura | Folhas que não puderam ser processadas |
+
+Em vermelho, no Relatório Sintético, fica a alternativa errada mais marcada que a
+certa: sinal de questão ambígua ou de gabarito errado.
+
+Códigos das respostas: `BRANCOM` (em branco) e `MULTM` (mais de uma marcada) são
+leitura automática. Sem o `M` final, foram confirmados por uma pessoa na revisão.
 
 ## Dados de aluno
 
-**Os cartões escaneados contêm a grade de inscrição preenchida, ou seja, a
-matrícula do aluno.** Tudo que entra ou sai da correção fica em `data/`, que é
-ignorada por inteiro pelo git. Não existe exceção nessa regra, e não deve passar
-a existir.
+Os cartões e as planilhas contêm o número de inscrição dos alunos.
 
-Antes de qualquer push, rode:
+- **No repositório:** tudo isso fica em `data/`, que o git ignora por inteiro. Não
+  abra exceções.
+- **Antes de qualquer push:** rode `python scripts/conferir_publicacao.py`, que
+  acusa scans e planilhas prestes a ser publicados.
 
-```bash
-python scripts/conferir_publicacao.py
-```
+## Como funciona
 
-Ele falha se um scan, uma planilha de notas ou um caminho pessoal estiver
-prestes a ser publicado — e também se os pesos da rede tiverem saído do
-versionamento por engano, o que deixaria o repositório inutilizável para quem
-clonasse.
+1. **Alinhamento:** encontra os quadrados pretos dos cantos e coloca a folha em um
+   tamanho fixo. Com só três cantos visíveis, calcula o quarto.
+2. **Correção de posição:** localiza as bolhas impressas, desentorta a folha que
+   torceu no scanner e gira a que está de cabeça para baixo.
+3. **Recorte:** separa cada bolha em uma imagem de 32×32 pixels.
+4. **Leitura:** uma rede neural pequena (2.621 parâmetros) diz se cada bolha está
+   marcada ou vazia.
+5. **Decisão:** compara as bolhas da questão e define a letra, em branco ou dupla
+   marcação.
+6. **Relatório:** cruza as respostas com o gabarito e calcula notas e estatísticas.
 
 ## Limitações conhecidas
 
-O modelo foi treinado com recortes de uma única sessão de escaneamento, sem
-exemplos de marcação fraca ou parcial. Na prática ele satura: as probabilidades
-saem próximas de 0,0001 para bolha preenchida e 0,9995 para vazia, o que deixa os
-limiares de decisão sem margem real para o caso intermediário. Uma marcação leve,
-de lápis fino ou pouca pressão, é território que o modelo não viu.
+- **Precisão medida:** em 200 questões que a rede nunca tinha visto, todas foram
+  lidas corretamente. É uma amostra pequena, por isso a revisão manual continua
+  recomendada.
+- **Marcação muito fraca** pode ser lida como em branco. Ela aparece na revisão.
+- **Folha torta:** testado com giros de até 4°, em pé ou de cabeça para baixo.
+  Folha deitada (90°) não é corrigida.
+- **Inscrição:** vale a bolha pintada, não o número escrito à mão.
+- **Folha com menos de três cantos visíveis** não é lida. Ela aparece na aba
+  Checkup da revisão e em Falhas de Leitura.
 
-Folhas escaneadas de cabeça para baixo ou giradas não são corrigidas
-automaticamente — a detecção de marcadores falha e a folha é descartada.
+## Para quem vai manter o projeto
 
-Quando uma folha é descartada por falha de alinhamento, isso hoje aparece apenas
-como mensagem na tela, sem registro na planilha final.
+### Estrutura
 
-Os três pontos acima estão endereçados em `docs/plano_alteracoes.md`.
+```
+Corretor_Simulados.ipynb   notebook usado pelo operador
+corretor/
+  config.py                provas, matérias, regras de nota e limiares
+  prova_variavel.py        opção PERSONALIZAR
+  visao/                   alinhamento, correção de posição e recorte
+  rede/                    arquitetura da rede neural
+  inferencia/              leitura das bolhas e decisão da resposta
+  revisao/                 planilha de revisão manual
+  relatorio/               planilha final
+  treino/                  treino e avaliação da rede
+pesos/                     pesos treinados da rede
+dataset/                   recortes de bolha rotulados para treino
+scripts/                   execução sem Colab e conferência antes do push
+data/                      cartões e resultados (ignorada pelo git)
+```
+
+### Cadastrar uma prova nova
+
+Para uma aplicação única, use PERSONALIZAR. Para uma prova que vai se repetir na
+mesma folha:
+
+1. Em `corretor/config.py`, copie a entrada `SEMI` ou `CASDINHO` dentro de
+   `CONFIG_SIMULADOS` e ajuste questões e matérias.
+2. Na célula 3 do notebook, inclua o nome na lista `simulado_selecionado` e a
+   quantidade de letras em `esperado`.
+
+Uma folha com outro desenho exige medir de novo a posição das bolhas
+(`GRADE_RESPOSTAS` e `GRADE_INSCRICAO`).
+
+### Alterar o código
+
+O Colab baixa sempre a `main`: o que entra nela vale para todos na hora. Trabalhe
+em uma branch e só junte depois de testar.
+
+```bash
+git checkout -b minha-mudanca
+# edite e teste
+python scripts/conferir_publicacao.py
+git add -A
+git commit -m "O que mudou"
+git push -u origin minha-mudanca
+```
+
+O envio usa a sua própria conta do GitHub, com acesso ao repositório. Se for
+pedido um token, crie um em *Settings → Developer settings → Fine-grained tokens*,
+restrito a este repositório. Nunca o compartilhe nem o escreva no notebook.
+
+### Treinar a rede de novo
+
+`python -m corretor.treino.treinar` grava em `pesos/cnn_bolhas_candidato.pth`,
+nunca no modelo em uso. Compare os dois antes de substituir
+`pesos/cnn_bolhas.pth`. O método de avaliação está em
+[docs/metodologia_teste_acuracia_bolhas.md](docs/metodologia_teste_acuracia_bolhas.md).
+
+### Rodar sem o Colab
+
+> Esta funcionalidade existe em parte, mas foi descontinuada. Recomenda-se usar o
+> Colab.
+
+```bash
+pip install -r requirements.txt
+python scripts/rodar_correcao.py
+```
+
+Coloque os cartões em `data/entrada` e crie em `data/` os arquivos
+`simulado_ativo.txt` (CASDINHO ou SEMI), `gabarito_atual.txt` (só as letras) e
+`nome_simulado.txt`.
 
 ## Autores
 
 Menage T29 e Fóton T26.
 
-## Licenca
+## Licença
 
 MIT. Ver o arquivo [LICENSE](LICENSE).
